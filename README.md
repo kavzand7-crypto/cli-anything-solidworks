@@ -33,6 +33,17 @@ volumes checked against analytic values.
 > It automates the SOLIDWORKS you already have installed.
 > All `.SLDPRT`, `.STEP`, `.STL` files are written by SOLIDWORKS itself.
 
+> **Where it runs — 100% locally, no server.**
+> This tool runs **entirely on your own machine**. There is no cloud
+> backend, no processing server, and nothing is sent anywhere.
+> The Python CLI talks to **your** SOLIDWORKS through the local COM API
+> (`SldWorks.Application`), and all CAD work happens inside your
+> installed SOLIDWORKS. If SOLIDWORKS is already open it attaches to
+> that window; if not, it starts it on the same PC. The only network
+> use is `pip install` (downloading this package) and opening
+> documentation. To run it, the user needs Windows + a licensed
+> SOLIDWORKS + Python on **that** machine — nothing else.
+
 ![Lathe sample part built with this harness](examples/lathe_sample_preview.png)
 
 *Turned part built from an engineering drawing through this CLI:
@@ -67,6 +78,8 @@ analytic 20272.377 mm³).
 - [Features](#features)
 - [Examples](#examples)
 - [Requirements](#requirements)
+- [How and where it runs](#how-and-where-it-runs)
+- [Languages](#languages)
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [Usage](#usage)
@@ -111,6 +124,37 @@ analytic 20272.377 mm³).
 - A licensed SOLIDWORKS installation
   (developed & verified on **SOLIDWORKS 2019 SP5**; other versions expose the same COM API)
 - Python 3.9+ (verified: 3.14) with: `click`, `prompt-toolkit`, `pywin32`, `pillow` (screenshots)
+
+## How and where it runs
+
+**On the user's own PC. Always. Nothing runs anywhere else.**
+
+```
+You ──> cli-anything-solidworks (Python, on your PC)
+             │   local COM call (Windows, same machine)
+             ▼
+        Your SOLIDWORKS ──> builds the part, writes SLDPRT / STEP / STL
+```
+
+- No server, no account, no internet connection needed after install.
+- Your files stay on your disk. Nothing is uploaded.
+- Works offline next to an already-open SOLIDWORKS window.
+- The only requirement on that machine: a licensed SOLIDWORKS
+  installation and Python 3.9+ (see [Requirements](#requirements)).
+
+## Languages
+
+Measured by lines of tracked source in this repository
+(~3,170 lines of text; the PNG previews are images, not code):
+
+| Language | Share | Lines | Used for |
+|---|---:|---:|---|
+| 🐍 Python | **78.3%** | ~2,485 | CLI, COM backend, tests, examples |
+| 📝 Markdown | **20.4%** | ~650 | README, docs, skill guide |
+| 📄 Other (LICENSE text etc.) | 1.3% | ~40 | License |
+
+GitHub shows the same split in the repo sidebar
+(**Python 78.3% · Markdown 20.4% · Other 1.3%**).
 
 ## Installation
 
@@ -289,6 +333,15 @@ cli_anything/solidworks/
 docs/SOLIDWORKS.md         GUI action → API mapping and probe notes
 examples/                  Runnable examples + preview images
 ```
+
+## Author & Contributors
+
+| | Name | Role |
+|---|---|---|
+| 👤 | **[Arian](https://github.com/kavzand7-crypto)** (`kavzand7-crypto`) | **Project author & maintainer** — idea, requirements, live verification on SOLIDWORKS 2019 |
+| 🤖 | Codebuff / Freebuff | Coding assistant that built the harness under Arian's direction |
+
+Upstream methodology: [HKUDS/CLI-Anything](https://github.com/HKUDS/CLI-Anything).
 
 ## Contributing
 
