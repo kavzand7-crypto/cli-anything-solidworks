@@ -22,7 +22,10 @@ STEP / STL / SLDPRT files — all from one CLI with a REPL and `--json`
 output for scripts and AI agents.
 
 Built with the [CLI-Anything](https://github.com/HKUDS/CLI-Anything)
-harness methodology. Every feature below was verified live against
+harness methodology — the upstream project that makes software
+agent-native through a CLI ([HKUDS/CLI-Anything](https://github.com/HKUDS/CLI-Anything)
+· [clianything.cc](https://clianything.cc)). This repository is the
+SOLIDWORKS member of that family. Every feature below was verified live against
 SOLIDWORKS 2019 SP5 (rev 27.5.0) with Python 3.14 / pywin32, with
 volumes checked against analytic values.
 
@@ -35,6 +38,29 @@ volumes checked against analytic values.
 *Turned part built from an engineering drawing through this CLI:
 76 mm long, Ø40 flanges, Ø15 hub, Ø4 bore, 8× Ø3.1 flange holes on PCD 30.
 Final volume 20028.765 mm³, bounding box exactly 76 × 40 × 40 mm, one solid body.*
+
+### From drawing to part — the lathe sample in full
+
+The source engineering drawing, then the part this CLI built from it,
+from six standard views (captured with `ShowNamedView2` + `SaveBMP`
+right after the build, on the same open document):
+
+<p align="center">
+  <img src="examples/lathe_drawing.png" alt="Source engineering drawing (Xometry lathe sample)" width="860"/>
+  <br/><em>Source drawing — Xometry lathe sample v2.0, stainless steel, 2:1. Overall 76 mm, Ø40 flanges, Ø15 hub, Ø4 centre bore, 8× Ø3.1 holes on PCD 30.</em>
+</p>
+
+| Isometric | Front (side profile) |
+|---|---|
+| ![Isometric](examples/lathe_iso.png) | ![Front view](examples/lathe_front.png) |
+| **Back** | **Left end** |
+| ![Back view](examples/lathe_back.png) | ![Left view](examples/lathe_left.png) |
+| **Top** | **Right end (flange + holes)** |
+| ![Top view](examples/lathe_top.png) | ![Right view](examples/lathe_right.png) |
+
+All six views are views of the one solid: 76 × 40 × 40 mm,
+volume 20028.765 mm³ (body 20274.078 mm³ before the 8 flange holes,
+analytic 20272.377 mm³).
 
 ## Table of Contents
 
@@ -274,7 +300,11 @@ Issues and pull requests are welcome. Please:
 
 ## License & Credits
 
-Harness methodology and REPL skin: [HKUDS/CLI-Anything](https://github.com/HKUDS/CLI-Anything).
+Harness methodology and REPL skin: the upstream
+[HKUDS/CLI-Anything](https://github.com/HKUDS/CLI-Anything) project
+([clianything.cc](https://clianything.cc)). This repository is an
+independent SOLIDWORKS implementation in that family — see the upstream
+repo for the full CLI-Anything ecosystem and other software harnesses.
 
 SOLIDWORKS® is a trademark of Dassault Systèmes. This project is not
 affiliated with Dassault Systèmes or HKUDS. You still need your own
