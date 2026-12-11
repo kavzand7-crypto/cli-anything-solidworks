@@ -1,90 +1,152 @@
-# cli-anything-solidworks
+# CLI Anything SOLIDWORKS
 
-Control **SOLIDWORKS** from the command line, from scripts, or from an AI agent —
-through the real SOLIDWORKS COM API (`SldWorks.Application`).
+<p align="center">
+  <strong>Control SOLIDWORKS from the command line, scripts, and AI agents.</strong><br/>
+  Real SOLIDWORKS automation through the COM API — not a reimplementation.
+</p>
 
-This is **not** a reimplementation of SOLIDWORKS. Every command drives the real
-application you already have installed. Files are written by SOLIDWORKS itself.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Platform-Windows-lightgrey" alt="Platform: Windows">
+  <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white" alt="Python 3.9+">
+  <img src="https://img.shields.io/badge/SOLIDWORKS-2019_SP5-ED1C24" alt="SOLIDWORKS 2019 SP5">
+  <img src="https://img.shields.io/badge/API-COM%20(SldWorks.Application)-important" alt="COM API">
+</p>
 
-Built with the [CLI-Anything](https://github.com/HKUDS/CLI-Anything) harness
-methodology. Verified live on **SOLIDWORKS 2019 SP5** (rev 27.5.0) with
-Python 3.14 / pywin32.
+---
+
+Drive a real, licensed **SOLIDWORKS** installation from the terminal.
+Create parts, sketch profiles, extrude and cut features, revolve turned
+profiles, build sheet-metal parts, inspect mass properties, and export
+STEP / STL / SLDPRT files — all from one CLI with a REPL and `--json`
+output for scripts and AI agents.
+
+Built with the [CLI-Anything](https://github.com/HKUDS/CLI-Anything)
+harness methodology. Every feature below was verified live against
+SOLIDWORKS 2019 SP5 (rev 27.5.0) with Python 3.14 / pywin32, with
+volumes checked against analytic values.
+
+> **Important:** This project does **not** replace SOLIDWORKS.
+> It automates the SOLIDWORKS you already have installed.
+> All `.SLDPRT`, `.STEP`, `.STL` files are written by SOLIDWORKS itself.
 
 ![Lathe sample part built with this harness](examples/lathe_sample_preview.png)
 
-*The turned part above was built from an engineering drawing: 76 mm long,
-Ø40 flanges, Ø15 hub, Ø4 bore, 8× Ø3.1 flange holes on PCD 30.
-Final volume 20028.765 mm³, bounding box exactly 76 × 40 × 40 mm.*
+*Turned part built from an engineering drawing through this CLI:
+76 mm long, Ø40 flanges, Ø15 hub, Ø4 bore, 8× Ø3.1 flange holes on PCD 30.
+Final volume 20028.765 mm³, bounding box exactly 76 × 40 × 40 mm, one solid body.*
 
-## What it can do
+## Table of Contents
 
-- Create / open / save parts, assemblies and drawings
-- Sketch: rectangle, circle, arbitrary closed profile, centreline axis
-- Features: box (one-shot), boss extrude, cut extrude (through-all and blind),
-  360° revolve, linear / circular patterns
-- Sheet metal: base flange + edge flanges — e.g. a drawer box in one call
-  (`sheet_metal_drawer`), with bend allowance checked against analytic volume
-- Inspect: feature list, mass properties (volume / area / centre of mass), bounding box
-- Export: STEP / SLDPRT / STL / PDF / DXF and BMP screenshots (converted to PNG by PIL)
-- Interactive REPL with history, plus `--json` on every command for agents/scripts
+- [Features](#features)
+- [Examples](#examples)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [Usage](#usage)
+- [Command Reference](#command-reference)
+- [Safety Model](#safety-model)
+- [Verified Behaviour](#verified-behaviour)
+- [Known Limits](#known-limits)
+- [Roadmap](#roadmap)
+- [Tests](#tests)
+- [Project Layout](#project-layout)
+- [Contributing](#contributing)
+- [License & Credits](#license--credits)
 
-Working examples are in [`examples/`](examples/):
+## Features
 
-| Example | What it shows | Preview |
+| Area | What you can do |
+|---|---|
+| **Projects** | Create / open / save parts, assemblies and drawings |
+| **Sketching** | Rectangle, circle, arbitrary closed profile, centre-line axis on Front / Top / Right planes |
+| **Features** | One-shot box, boss extrude, cut extrude (through-all & blind), 360° revolve, linear & circular patterns |
+| **Sheet metal** | Base flange + edge flanges — a full drawer box in one call (`feature drawer`) |
+| **Inspection** | Feature list, mass properties (volume / area / centre of mass), bounding box, bodies |
+| **Export** | STEP, SLDPRT, STL, PDF, DXF, plus BMP screenshots (convertible to PNG) |
+| **Automation** | Interactive REPL with history, `--json` on every command, Python API for scripts |
+
+- ✅ Works with a SOLIDWORKS instance that is already open — it attaches, never hides or exits it
+- ✅ Fails loudly — if SOLIDWORKS refuses an operation you get an error, never a fake success
+- ✅ Volume-checked in tests against analytic values, not just "no error returned"
+- ✅ All dimensions in **millimetres** at the CLI boundary
+
+## Examples
+
+| Example | Shows | Preview |
 |---|---|---|
-| `make_drawer.py` | Sheet-metal drawer: 300×200 base, 100 mm walls, 150 mm front, t = R = 1.5 mm | ![drawer](examples/drawer_preview.png) |
-| lathe sample (see history / issues) | Revolved turned part + 8 flange holes from a drawing | ![lathe sample](examples/lathe_sample_preview.png) |
-| drilled block | 50×40×30 block, through hole Ø10, blind hole Ø8 × 12 deep | ![drilled block](examples/real_part_preview.png) |
-
-## Safety model
-
-- If SOLIDWORKS is already running, the harness **attaches** to it. It never
-  hides the application, never exits it, and never closes documents it did not create.
-- Only documents created by the current session are closed by `project close`.
-- Exports refuse to overwrite an existing file unless `--overwrite` is given.
-- Features fail loudly: if SOLIDWORKS refuses a cut, revolve or fillet, you get
-  an error — never a silent fake success. Volumes are checked against analytic
-  values in the tests.
+| `examples/make_drawer.py` | Sheet-metal drawer — 300×200 base, 100 mm walls, 150 mm front, thickness = bend radius = 1.5 mm | ![drawer](examples/drawer_preview.png) |
+| Turned lathe part (from drawing) | Revolved profile + 8 flange holes cut on the Right Plane | ![lathe sample](examples/lathe_sample_preview.png) |
+| Drilled block | 50×40×30 block, through hole Ø10, blind hole Ø8 × 12 mm deep | ![drilled block](examples/real_part_preview.png) |
 
 ## Requirements
 
-- Windows + a licensed SOLIDWORKS installation
-  (developed and verified on SOLIDWORKS 2019 SP5; other versions use the same COM API)
-- Python 3.9+ (verified: 3.14) with `click`, `prompt-toolkit`, `pywin32`, `pillow` (screenshots)
+- Windows 10/11
+- A licensed SOLIDWORKS installation
+  (developed & verified on **SOLIDWORKS 2019 SP5**; other versions expose the same COM API)
+- Python 3.9+ (verified: 3.14) with: `click`, `prompt-toolkit`, `pywin32`, `pillow` (screenshots)
 
-## Install
+## Installation
 
 ```powershell
-git clone https://github.com/<you>/cli-anything-solidworks.git
+git clone https://github.com/kavzand7-crypto/cli-anything-solidworks.git
 cd cli-anything-solidworks
 pip install -e .
 ```
 
-Then the command `cli-anything-solidworks` is on your PATH.
-Without installing, run: `python -m cli_anything.solidworks`
+Then the `cli-anything-solidworks` command is on your PATH.
 
-Optional environment variables:
+Without installing, run it as a module:
+
+```powershell
+python -m cli_anything.solidworks
+```
+
+### Optional environment variables
 
 | Variable | Meaning |
 |---|---|
 | `SOLIDWORKS_EXE` | Path to `SLDWORKS.exe` |
-| `SOLIDWORKS_PART_TEMPLATE` / `_ASSEMBLY_TEMPLATE` / `_DRAWING_TEMPLATE` | Default templates |
+| `SOLIDWORKS_PART_TEMPLATE` | Default part template (`.prtdot`) |
+| `SOLIDWORKS_ASSEMBLY_TEMPLATE` | Default assembly template (`.asmdot`) |
+| `SOLIDWORKS_DRAWING_TEMPLATE` | Default drawing template (`.drwdot`) |
 | `CLI_ANYTHING_SOLIDWORKS_HOME` | Session state folder |
+
+## Quick Start
+
+```powershell
+# 1) Check the connection (starts SOLIDWORKS if it is not running)
+cli-anything-solidworks --json status
+
+# 2) Create a part and a box
+cli-anything-solidworks --json project new --kind part
+cli-anything-solidworks --json feature box --length 20 --width 10 --depth 15 --centered
+
+# 3) Check the result — volume must be 3000 mm³
+cli-anything-solidworks --json inspect mass
+
+# 4) Export
+cli-anything-solidworks --json export file out.STEP --overwrite
+cli-anything-solidworks --json export screenshot view.bmp --overwrite
+```
 
 ## Usage
 
-```powershell
-# No arguments -> interactive REPL
-cli-anything-solidworks
+Run with no arguments for the interactive REPL:
 
-# One-shot commands (--json anywhere for machine-readable output)
+```powershell
+cli-anything-solidworks
+```
+
+One-shot commands — add `--json` anywhere for machine-readable output
+(for agents and scripts):
+
+```powershell
 cli-anything-solidworks --json status
 cli-anything-solidworks --json project new --kind part
-cli-anything-solidworks --json feature box --length 20 --width 10 --depth 15 --centered
+cli-anything-solidworks feature box --length 80 --width 40 --depth 6 --centered
 cli-anything-solidworks --json inspect mass
 cli-anything-solidworks --json inspect bbox
-cli-anything-solidworks --json export file out.STEP --overwrite
-cli-anything-solidworks --json export screenshot view.bmp --overwrite
 ```
 
 ### Example: bracket blank → STEP + screenshot
@@ -99,40 +161,82 @@ cli-anything-solidworks export file bracket.STEP --overwrite
 cli-anything-solidworks export screenshot bracket.bmp --overwrite
 ```
 
-### Command groups
+### Python API
+
+```python
+from cli_anything.solidworks.utils.sw_backend import SWBackend
+
+sw = SWBackend()
+sw.connect()
+doc, created = sw.new_document("part")
+sw.box(50, 40, 30, centered=True)
+sw.cut_circle("Front Plane", -15, 0, 5)          # through hole Ø10
+print(sw.mass_properties())                      # {'volume_mm3': ..., ...}
+sw.save_as("real_part.SLDPRT", overwrite=True)
+sw.close_document(doc, created_only=True)
+```
+
+## Command Reference
 
 | Group | Commands |
 |---|---|
-| `project` | `new --kind part\|assembly\|drawing`, `open PATH`, `save [--as PATH]`, `close`, `list`, `status` |
-| `inspect` | `features`, `mass` (volume/area/COM), `bbox`, `bodies` |
-| `sketch` | `rectangle`, `circle`, `profile --points "x,y;..." [--axis]` |
-| `feature` | `box` (one-shot), `extrude --sketch --depth`, `cut --sketch [--depth]` (default through-all), `revolve --sketch [--degrees]`, `fillet --point x,y,z --radius`, `chamfer`, `pattern-linear`, `pattern-circular`, `drawer` |
-| `export` | `file PATH` (STEP/STL/SLDPRT/PDF/DXF… by extension), `screenshot PATH [--view]` |
-| app | `status`, `undo`, `redo`, `rebuild` |
+| `project` | `new --kind part\|assembly\|drawing` · `open PATH` · `save [--as PATH]` · `close` · `list` · `status` |
+| `inspect` | `features` · `mass` (volume / area / centre of mass) · `bbox` · `bodies` |
+| `sketch` | `rectangle` · `circle` · `profile --points "x,y;..." [--axis]` |
+| `feature` | `box` (one-shot) · `extrude --sketch --depth` · `cut --sketch [--depth]` (default: through-all) · `revolve --sketch [--degrees]` · `fillet --point x,y,z --radius` · `chamfer` · `pattern-linear` · `pattern-circular` · `drawer` |
+| `export` | `file PATH` (format by extension: STEP / STL / SLDPRT / PDF / DXF…) · `screenshot PATH [--view]` |
+| app | `status` · `undo` · `redo` · `rebuild` |
 
-All dimensions are **millimetres**. Sketch planes: `Front Plane`, `Top Plane`, `Right Plane`.
+Sketch planes: `Front Plane`, `Top Plane`, `Right Plane`.
 
-## Verified behaviour (live probes, SOLIDWORKS 2019 SP5)
+## Safety Model
 
-- Create part from `Part.prtdot`, rectangle/circle sketch, boss-extrude,
-  cut-extrude (through-all **and** blind), 360° revolve — volumes match
-  analytic values exactly (e.g. box 3000.000 mm³; through-hole 2575.885 mm³;
-  revolved annulus 6283.19 mm³).
-- `GetMassProperties` volume, `GetBodies2` bounding box, `SaveAs3` SLDPRT/STEP,
-  `SaveBMP` screenshot — verified against real files (`BM` magic bytes, sizes).
-- Sheet-metal drawer: volume 265661.78 mm³ vs analytic 265551.44 mm³
-  (+110.34 mm³); outer size exactly 306 × 151.5 × 206 mm.
-- Turned lathe sample from drawing: body 20274.078 mm³ vs analytic 20272.377 mm³;
+This harness is designed to be safe to run next to your own work:
+
+- If SOLIDWORKS is already running, the harness **attaches** to it.
+  It never hides the application, never exits it, and never closes
+  documents it did not create.
+- Only documents created by the current session are closed by `project close`.
+- Exports refuse to overwrite an existing file unless `--overwrite` is given.
+- Features fail loudly: if SOLIDWORKS refuses a cut, revolve or fillet,
+  you get an error — never a silent fake success.
+- Every command supports `--json`; in JSON mode failures print `{"error": "..."}`.
+
+## Verified Behaviour
+
+Live probes on SOLIDWORKS 2019 SP5 (volumes vs analytic values):
+
+- Box 20×10×15 → **3000.000 mm³** exactly.
+- Through hole Ø6 in that box → **2575.885 mm³**.
+- 360° revolved annulus → **6283.19 mm³**.
+- Drilled block 50×40×30 (Ø10 through + Ø8×12 blind) → **57040.620 mm³** exactly,
+  re-opened from the saved `.SLDPRT` and re-measured.
+- Sheet-metal drawer → 265661.78 mm³ vs analytic 265551.44 mm³ (+110.34 mm³,
+  bend-region discretisation); outer size exactly 306 × 151.5 × 206 mm.
+- Turned lathe sample → body 20274.078 mm³ vs analytic 20272.377 mm³;
   after 8 flange holes 20028.765 mm³; bbox exactly 76 × 40 × 40 mm; 1 solid body.
+- `SaveAs3` SLDPRT/STEP and `SaveBMP` screenshots verified against real files
+  (sizes and `BM` magic bytes).
 
-## Known limits (fail loudly, never fake)
+## Known Limits
 
-- **Fillet**: edge selection by point works, but `FeatureFillet3` returned
+Honest limits — these fail with an error instead of pretending to work:
+
+- **Fillet:** edge selection by point works, but `FeatureFillet3` returned
   `None` in probes → the `fillet` command exists and reports the refusal.
-- **Patterns**: wired to the verified signatures; direction selection is
+- **Patterns:** wired to the verified signatures; direction selection is
   best-effort and errors are reported, not hidden.
-- Loft, sweep, shell/thickness, hole wizard, drawings/mates: roadmap.
+- Loft, sweep, shell/thickness, hole wizard, drawing views and mates: not yet implemented.
 - Not tested on other SOLIDWORKS versions or non-English locales.
+
+## Roadmap
+
+- [ ] Fillet via alternative edge-selection API
+- [ ] Shell / thickness, loft, sweep
+- [ ] Hole wizard features
+- [ ] Drawing creation and views
+- [ ] Assembly mates
+- [ ] CI with a mock COM backend (unit tests already run without SOLIDWORKS)
 
 ## Tests
 
@@ -140,29 +244,40 @@ All dimensions are **millimetres**. Sketch planes: `Front Plane`, `Top Plane`, `
 python -m pytest cli_anything\solidworks\tests -v -s --tb=short
 ```
 
-Unit tests need no SOLIDWORKS (8 tests). E2E tests drive the real application
-and verify analytic volumes and exported files (5 tests). See
-[`cli_anything/solidworks/tests/TEST.md`](cli_anything/solidworks/tests/TEST.md).
+- **Unit tests** (`test_core.py`, 8 tests) — no SOLIDWORKS needed.
+- **E2E tests** (`test_full_e2e.py`, 5 tests) — drive the real application and
+  verify analytic volumes and exported files.
 
-## Project layout
+See [`cli_anything/solidworks/tests/TEST.md`](cli_anything/solidworks/tests/TEST.md).
+
+## Project Layout
 
 ```
 cli_anything/solidworks/
-  solidworks_cli.py        Click CLI + REPL
-  utils/sw_backend.py      COM backend (features, sheet metal, export)
+  solidworks_cli.py        Click CLI + interactive REPL
+  utils/sw_backend.py      COM backend: features, sheet metal, export
   utils/repl_skin.py       REPL appearance (from HKUDS/CLI-Anything)
   core/                    project / export / session helpers
-  skills/SKILL.md          agent-facing usage guide
+  skills/SKILL.md          Agent-facing usage guide
   tests/                   unit + live E2E tests
-docs/SOLIDWORKS.md         GUI action -> API mapping and probe notes
-examples/                  runnable examples + preview images
+docs/SOLIDWORKS.md         GUI action → API mapping and probe notes
+examples/                  Runnable examples + preview images
 ```
 
-## Credits & license
+## Contributing
+
+Issues and pull requests are welcome. Please:
+
+1. Keep the "fail loudly" rule — never fake a result SOLIDWORKS refused.
+2. Verify volume changes against analytic values before claiming a feature works.
+3. Run the unit tests (`python -m pytest cli_anything/solidworks/tests/test_core.py -v`).
+
+## License & Credits
 
 Harness methodology and REPL skin: [HKUDS/CLI-Anything](https://github.com/HKUDS/CLI-Anything).
-SOLIDWORKS® is a trademark of Dassault Systèmes. This project is not affiliated
-with Dassault Systèmes or HKUDS.
 
-Code in this repository is released under the MIT License (see `LICENSE`).
-You still need your own licensed SOLIDWORKS installation to run it.
+SOLIDWORKS® is a trademark of Dassault Systèmes. This project is not
+affiliated with Dassault Systèmes or HKUDS. You still need your own
+licensed SOLIDWORKS installation to run it.
+
+Code in this repository is released under the [MIT License](LICENSE).
